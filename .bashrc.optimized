@@ -1,0 +1,242 @@
+# ~/.bashrc: executed by bash(1) for non-login shells.
+# Optimized version with better organization and performance
+
+# If not running interactively, don't do anything
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+
+# ============================================================================
+# HISTORY CONFIGURATION
+# ============================================================================
+# don't put duplicate lines or lines starting with space in the history.
+HISTCONTROL=ignoreboth:erasedups
+
+# append to the history file, don't overwrite it
+shopt -s histappend
+
+# Increase history size for better productivity
+HISTSIZE=5000
+HISTFILESIZE=10000
+
+# Save history immediately after each command
+PROMPT_COMMAND="history -a; history -c; history -r; $PROMPT_COMMAND"
+
+# ============================================================================
+# SHELL OPTIONS
+# ============================================================================
+# check the window size after each command and update LINES and COLUMNS
+shopt -s checkwinsize
+
+# Enable ** globstar pattern matching
+shopt -s globstar
+
+# Enable extended globbing
+shopt -s extglob
+
+# Correct minor spelling errors in directory names
+shopt -s cdspell
+
+# ============================================================================
+# PROMPT CONFIGURATION
+# ============================================================================
+# set variable identifying the chroot you work in
+if [ -z "${debian_chroot:-}" ] && [ -r /etc/debian_chroot ]; then
+    debian_chroot=$(cat /etc/debian_chroot)
+fi
+
+# Enable color prompt
+force_color_prompt=yes
+
+if [ -n "$force_color_prompt" ]; then
+    if [ -x /usr/bin/tput ] && tput setaf 1 >&/dev/null; then
+        color_prompt=yes
+    else
+        color_prompt=
+    fi
+fi
+
+if [ "$color_prompt" = yes ]; then
+    PS1='${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+else
+    PS1='${debian_chroot:+($debian_chroot)}\u@\h:\w\$ '
+fi
+unset color_prompt force_color_prompt
+
+# If this is an xterm set the title to user@host:dir
+case "$TERM" in
+xterm*|rxvt*)
+    PS1="\[\e]0;${debian_chroot:+($debian_chroot)}\u@\h: \w\a\]$PS1"
+    ;;
+*)
+    ;;
+esac
+
+# ============================================================================
+# COLOR SUPPORT
+# ============================================================================
+# enable color support of ls and also add handy aliases
+if [ -x /usr/bin/dircolors ]; then
+    test -r ~/.dircolors && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    alias ls='ls --color=auto'
+    alias grep='grep --color=auto'
+    alias fgrep='fgrep --color=auto'
+    alias egrep='egrep --color=auto'
+fi
+
+# ============================================================================
+# USEFUL ALIASES
+# ============================================================================
+# ls aliases
+alias ll='ls -alFh'
+alias la='ls -A'
+alias l='ls -CF'
+alias lt='ls -alFht'  # Sort by time
+alias lS='ls -alFhS'  # Sort by size
+
+# Directory navigation
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+
+# System information
+alias df='df -h'
+alias du='du -h'
+alias free='free -h'
+
+# Safety aliases
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+
+# Git aliases (if git is installed)
+if command -v git &> /dev/null; then
+    alias gs='git status'
+    alias ga='git add'
+    alias gc='git commit'
+    alias gp='git push'
+    alias gl='git log --oneline --graph --decorate'
+fi
+
+# Add an "alert" alias for long running commands
+alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+
+# ============================================================================
+# LOAD ALIASES
+# ============================================================================
+if [ -f ~/.bash_aliases ]; then
+    . ~/.bash_aliases
+fi
+
+# ============================================================================
+# BASH COMPLETION
+# ============================================================================
+if ! shopt -oq posix; then
+  if [ -f /usr/share/bash-completion/bash_completion ]; then
+    . /usr/share/bash-completion/bash_completion
+  elif [ -f /etc/bash_completion ]; then
+    . /etc/bash_completion
+  fi
+fi
+
+# ============================================================================
+# APPLICATION-SPECIFIC CONFIGURATIONS
+# ============================================================================
+
+# Angular CLI autocompletion (only if ng is available)
+if command -v ng &> /dev/null; then
+    source <(ng completion script) 2>/dev/null || true
+fi
+
+# ============================================================================
+# ENVIRONMENT VARIABLES
+# ============================================================================
+# Java Configuration
+if [ -d "/usr/lib/jvm/java-11-openjdk-amd64" ]; then
+    export JAVA_HOME=/usr/lib/jvm/java-11-openjdk-amd64
+    export PATH=$JAVA_HOME/bin:$PATH
+fi
+
+# Snap binaries
+export PATH="$PATH:/snap/bin"
+
+# .NET (if installed)
+if [ -d "$HOME/.dotnet" ]; then
+    export PATH=$PATH:~/.dotnet
+fi
+
+# Spark Configuration (only if Spark is installed)
+if [ -d "$HOME/.local/lib/python3.10/site-packages/pyspark" ]; then
+    export SPARK_HOME=$HOME/.local/lib/python3.10/site-packages/pyspark
+    export SPARK_CLASSPATH=$HOME/.local/lib/python3.10/site-packages/pyspark/jars
+fi
+
+# HBase Configuration (only if HBase is installed)
+if [ -d "$HOME/hbase-2.2.3" ]; then
+    export HBASE_HOME=$HOME/hbase-2.2.3
+    export PATH=$PATH:$HBASE_HOME/bin
+fi
+
+# Hadoop Configuration (only if Hadoop is installed)
+if [ -d "$HOME/hadoop/hadoop-3.3.6" ]; then
+    export HADOOP_HOME=$HOME/hadoop/hadoop-3.3.6
+    export PATH=$PATH:$HADOOP_HOME/bin:$HADOOP_HOME/sbin
+fi
+
+# Rust/Cargo (if installed)
+if [ -f "$HOME/.cargo/env" ]; then
+    . "$HOME/.cargo/env"
+fi
+
+# ============================================================================
+# PERFORMANCE OPTIMIZATIONS
+# ============================================================================
+# Disable terminal locking (Ctrl+S) for better performance
+stty -ixon
+
+# ============================================================================
+# HELPER FUNCTIONS
+# ============================================================================
+# Extract various archive formats
+extract() {
+    if [ -f "$1" ]; then
+        case "$1" in
+            *.tar.bz2)   tar xjf "$1"     ;;
+            *.tar.gz)    tar xzf "$1"     ;;
+            *.bz2)       bunzip2 "$1"     ;;
+            *.rar)       unrar x "$1"     ;;
+            *.gz)        gunzip "$1"      ;;
+            *.tar)       tar xf "$1"      ;;
+            *.tbz2)      tar xjf "$1"     ;;
+            *.tgz)       tar xzf "$1"     ;;
+            *.zip)       unzip "$1"       ;;
+            *.Z)         uncompress "$1"  ;;
+            *.7z)        7z x "$1"        ;;
+            *)           echo "'$1' cannot be extracted via extract()" ;;
+        esac
+    else
+        echo "'$1' is not a valid file"
+    fi
+}
+
+# Find files by name
+ff() {
+    find . -type f -iname "*$1*"
+}
+
+# Find directories by name
+fd() {
+    find . -type d -iname "*$1*"
+}
+
+# Quick system info
+sysinfo() {
+    echo "=== System Information ==="
+    echo "Hostname: $(hostname)"
+    echo "Uptime: $(uptime -p)"
+    echo "Kernel: $(uname -r)"
+    echo "Memory: $(free -h | awk '/^Mem:/ {print $3 " / " $2}')"
+    echo "Disk: $(df -h / | awk 'NR==2 {print $3 " / " $2 " (" $5 " used)"}')"
+}
+
